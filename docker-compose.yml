@@ -1,0 +1,48 @@
+# Local development database.
+#
+# The image is `pgvector/pgvector:pg16`, not `postgres:16`, because the schema needs
+# the `vector` extension for knowledge_entries.embedding (DATABASE.md §3.15). Everything
+# else it needs — pgcrypto, citext, btree_gist, pg_trgm — ships with core Postgres.
+#
+# Port 5434 on the host, deliberately: this machine already has a system Postgres on
+# 5432 and another project's container on 5433. Nothing here should have to fight them.
+#
+#   docker compose up -d
+#   pnpm db:setup        # bootstrap role -> migrate -> seed
+#
+# Redis is here for Phases 3+ (BullMQ, context cache, rate limits). Nothing in Phase 1
+# touches it; it costs nothing to have the compose file be complete.
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: nova-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: nova
+    ports:
+      - '5434:5432'
+    volumes:
+      - nova-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d nova']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    container_name: nova-redis
+    restart: unless-stopped
+    ports:
+      - '6380:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  nova-pgdata:

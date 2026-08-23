@@ -1,0 +1,28 @@
+{
+  "name": "@nova/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "echo 'Phase 6: tsx watch src/worker.ts'",
+    "build": "echo 'Phase 6: tsc build to dist'",
+    "start": "echo 'Phase 6: node dist/worker.js'",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@nova/config": "workspace:*",
+    "@nova/core": "workspace:*",
+    "@nova/db": "workspace:*",
+    "@nova/providers": "workspace:*",
+    "bullmq": "^5.34.10",
+    "ioredis": "^5.4.2",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.5",
+    "eslint": "^9.18.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3"
+  }
+}

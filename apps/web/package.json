@@ -1,0 +1,39 @@
+{
+  "name": "@nova/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port ${WEB_PORT:-3000}",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@auth/prisma-adapter": "^2.11.3",
+    "@nova/agent": "workspace:*",
+    "@nova/config": "workspace:*",
+    "@nova/core": "workspace:*",
+    "@nova/db": "workspace:*",
+    "@nova/providers": "workspace:*",
+    "@nova/ui": "workspace:*",
+    "bcryptjs": "^3.0.3",
+    "next": "^15.1.4",
+    "next-auth": "5.0.0-beta.32",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^3.0.0",
+    "@types/node": "^22.10.5",
+    "@types/react": "^19.0.7",
+    "@types/react-dom": "^19.0.3",
+    "eslint": "^9.18.0",
+    "typescript": "^5.7.3",
+    "vitest": "^4.1.11"
+  }
+}

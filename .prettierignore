@@ -1,0 +1,13 @@
+node_modules
+dist
+.next
+.turbo
+coverage
+pnpm-lock.yaml
+packages/db/prisma/migrations
+
+# Source-of-truth documents. These are authored by hand and are not ours to reformat —
+# a whitespace-only diff on the spec is noise in every future review.
+MASTER-PLAN.md
+CLAUDE.md
+Prompt.md

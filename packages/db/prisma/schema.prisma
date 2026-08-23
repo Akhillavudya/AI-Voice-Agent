@@ -1,0 +1,882 @@
+// Nova Reception — physical schema. Implements docs/DATABASE.md, which implements
+// MASTER-PLAN §4.1.
+//
+// Read this alongside prisma/migrations/*_tenancy_and_constraints/migration.sql.
+// Prisma cannot express the objects that make this schema correct rather than merely
+// present — generated columns, GiST exclusion constraints, partial indexes, CHECKs,
+// append-only rules, RLS policies — so they live in that raw migration. Everything
+// Prisma *can* express lives here, so the client is typed and drift stays small.
+//
+// Two fields are `Unsupported("tstzrange")`: appointments.active_range and
+// slot_holds.live_range. They are GENERATED ALWAYS ... STORED. They are declared here
+// only so Prisma knows the columns exist and does not propose dropping them; they are
+// never read or written through the client. See DATABASE.md §4.3.
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [pgcrypto, citext, btree_gist, pg_trgm, vector]
+}
+
+// ---------------------------------------------------------------------------
+// Enums. Postgres native types; adding a value is a migration, and that is a
+// feature (DATABASE.md §0).
+// ---------------------------------------------------------------------------
+
+enum MembershipRole {
+  owner
+  manager
+  staff
+  agency_admin
+
+  @@map("membership_role")
+}
+
+enum BusinessStatus {
+  onboarding
+  active
+  suspended
+  cancelled
+
+  @@map("business_status")
+}
+
+enum AppointmentStatus {
+  scheduled
+  confirmed
+  completed
+  cancelled
+  no_show
+
+  @@map("appointment_status")
+}
+
+enum AppointmentSource {
+  ai_call
+  dashboard
+  web
+  import
+
+  @@map("appointment_source")
+}
+
+enum CallDirection {
+  inbound
+  outbound
+
+  @@map("call_direction")
+}
+
+enum CallState {
+  ringing
+  connecting
+  greeting
+  active
+  tool_pending
+  failing
+  transferring
+  transferred
+  voicemail
+  ended
+
+  @@map("call_state")
+}
+
+enum TranscriptRole {
+  assistant
+  caller
+  system
+  tool
+
+  @@map("transcript_role")
+}
+
+enum ToolStatus {
+  ok
+  error
+  rejected
+
+  @@map("tool_status")
+}
+
+enum LeadStatus {
+  new
+  contacted
+  qualified
+  converted
+  lost
+
+  @@map("lead_status")
+}
+
+enum KnowledgeKind {
+  faq
+  policy
+  note
+
+  @@map("knowledge_kind")
+}
+
+enum AgentPersona {
+  friendly
+  professional
+  luxury
+  casual
+  concise
+
+  @@map("agent_persona")
+}
+
+enum PhoneStatus {
+  pending
+  active
+  releasing
+  released
+
+  @@map("phone_status")
+}
+
+enum SubscriptionStatus {
+  trialing
+  active
+  past_due
+  cancelled
+  paused
+
+  @@map("subscription_status")
+}
+
+enum UsageMetric {
+  minutes
+  calls
+  appointments
+  ai_tokens
+
+  @@map("usage_metric")
+}
+
+enum ConsentType {
+  ai_disclosure
+  recording
+  data_processing
+  marketing
+
+  @@map("consent_type")
+}
+
+enum ConsentMethod {
+  voice_ivr
+  voice_verbal
+  web_form
+  dashboard
+  api
+  implied_inbound
+
+  @@map("consent_method")
+}
+
+enum ProviderKind {
+  mock
+  exotel
+  twilio
+  plivo
+
+  @@map("provider_kind")
+}
+
+// ---------------------------------------------------------------------------
+// 2. Identity and tenancy
+// ---------------------------------------------------------------------------
+
+/// Not tenant-scoped and deliberately has no RLS policy: a user is reachable only
+/// through `memberships`. DATABASE.md §2.1.
+model User {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email           String    @unique @db.Citext
+  /// NULL for OAuth-only accounts.
+  passwordHash    String?   @map("password_hash")
+  name            String?
+  image           String?
+  /// Credentials login is refused until this is set.
+  ///
+  /// Named `emailVerified` rather than `emailVerifiedAt` because @auth/prisma-adapter
+  /// writes the AdapterUser straight through — `p.user.create({ data })` — so the
+  /// Prisma field name is part of the Auth.js contract. The column keeps the
+  /// documented name.
+  emailVerified   DateTime? @map("email_verified_at") @db.Timestamptz(6)
+  lastLoginAt     DateTime? @map("last_login_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  accounts      Account[]
+  sessions      Session[]
+  memberships   Membership[]
+  ownedAgencies Agency[]
+  auditLogs     AuditLog[]
+
+  @@map("users")
+}
+
+/// Auth.js v5 adapter table. OAuth links only; credentials live on `users`.
+model Account {
+  id                String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String  @map("user_id") @db.Uuid
+  type              String
+  provider          String
+  providerAccountId String  @map("provider_account_id")
+  // snake_case field names, deliberately: linkAccount passes the OAuth token response
+  // to `p.account.create({ data })` unchanged, and those keys are snake_case in OAuth 2.
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+  @@map("accounts")
+}
+
+/// Auth.js v5 database sessions. Swept on expiry (DATABASE.md §7).
+model Session {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sessionToken String   @unique @map("session_token")
+  userId       String   @map("user_id") @db.Uuid
+  expires      DateTime @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expires])
+  @@map("sessions")
+}
+
+/// Email verification *and* password reset. The `identifier` is namespaced
+/// (`verify:<email>` / `reset:<email>`) so one table serves both flows.
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime @db.Timestamptz(6)
+
+  @@id([identifier, token])
+  @@map("verification_tokens")
+}
+
+/// Agency mode from day one (MASTER-PLAN §1.3). No RLS: scoped by owner_user_id.
+model Agency {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String
+  slug        String   @unique
+  ownerUserId String   @map("owner_user_id") @db.Uuid
+  branding    Json     @default("{}")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  owner      User       @relation(fields: [ownerUserId], references: [id], onDelete: Restrict)
+  businesses Business[]
+
+  @@index([ownerUserId])
+  @@map("agencies")
+}
+
+model Business {
+  id                      String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  agencyId                String?        @map("agency_id") @db.Uuid
+  name                    String
+  /// The `/app/[businessSlug]` segment.
+  slug                    String         @unique
+  industry                String
+  description             String?
+  /// IANA. Every local-time computation uses this.
+  timezone                String         @default("Asia/Kolkata")
+  address                 String?
+  lat                     Float?
+  lng                     Float?
+  currency                String         @default("INR") @db.Char(3)
+  locale                  String         @default("en-IN")
+  /// E.164. What the AI reads out — not the AI's own number.
+  phonePublic             String?        @map("phone_public")
+  website                 String?
+  status                  BusinessStatus @default(onboarding)
+  /// Default OFF. DPDP, COMPLIANCE.md §3.
+  recordingEnabled        Boolean        @default(false) @map("recording_enabled")
+  retentionTranscriptDays Int            @default(180) @map("retention_transcript_days")
+  retentionRecordingDays  Int            @default(90) @map("retention_recording_days")
+  deletedAt               DateTime?      @map("deleted_at") @db.Timestamptz(6)
+  createdAt               DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  agency Agency? @relation(fields: [agencyId], references: [id], onDelete: SetNull)
+
+  memberships        Membership[]
+  businessHours      BusinessHours[]
+  holidays           Holiday[]
+  services           Service[]
+  staff              Staff[]
+  staffSchedules     StaffSchedule[]
+  staffTimeOff       StaffTimeOff[]
+  customers          Customer[]
+  appointments       Appointment[]
+  slotHolds          SlotHold[]
+  calls              Call[]
+  transcriptSegments TranscriptSegment[]
+  toolInvocations    ToolInvocation[]
+  leads              Lead[]
+  knowledgeEntries   KnowledgeEntry[]
+  aiConfig           AiConfig?
+  phoneNumbers       PhoneNumber[]
+  subscriptions      Subscription[]
+  usageRecords       UsageRecord[]
+  spendGuard         SpendGuard?
+  consentEvents      ConsentEvent[]
+  auditLogs          AuditLog[]
+
+  @@index([agencyId])
+  @@map("businesses")
+}
+
+/// The session carries this list. Middleware resolves /app/:slug against it and
+/// returns 404 on a miss — never 403 (ARCHITECTURE.md §4.1).
+model Membership {
+  id         String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String         @map("user_id") @db.Uuid
+  businessId String         @map("business_id") @db.Uuid
+  role       MembershipRole @default(staff)
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, businessId])
+  @@index([businessId, role])
+  @@map("memberships")
+}
+
+// ---------------------------------------------------------------------------
+// 3. Business configuration and operations
+// ---------------------------------------------------------------------------
+
+/// Local wall clock, not instants. A split shift is two rows — hence `opens_at`
+/// in the unique key. Overnight hours are two rows on two weekdays.
+model BusinessHours {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId String   @map("business_id") @db.Uuid
+  /// 0 = Sunday … 6 = Saturday.
+  weekday    Int      @db.SmallInt
+  opensAt    DateTime @map("opens_at") @db.Time(6)
+  closesAt   DateTime @map("closes_at") @db.Time(6)
+  isClosed   Boolean  @default(false) @map("is_closed")
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, weekday, opensAt])
+  @@map("business_hours")
+}
+
+/// `is_closed = false` plus opens_at/closes_at is a HALF DAY.
+model Holiday {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId String    @map("business_id") @db.Uuid
+  /// Local date in `businesses.timezone`.
+  date       DateTime  @db.Date
+  name       String
+  isClosed   Boolean   @default(true) @map("is_closed")
+  opensAt    DateTime? @map("opens_at") @db.Time(6)
+  closesAt   DateTime? @map("closes_at") @db.Time(6)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, date])
+  @@map("holidays")
+}
+
+model Service {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId      String    @map("business_id") @db.Uuid
+  name            String
+  description     String?
+  /// Paise. Integer minor units, never float.
+  priceMinor      Int       @map("price_minor")
+  currency        String    @default("INR") @db.Char(3)
+  durationMin     Int       @map("duration_min")
+  /// Availability policy, not calendar occupancy. Never baked into active_range.
+  bufferBeforeMin Int       @default(0) @map("buffer_before_min")
+  bufferAfterMin  Int       @default(0) @map("buffer_after_min")
+  isActive        Boolean   @default(true) @map("is_active")
+  sortOrder       Int       @default(0) @map("sort_order")
+  deletedAt       DateTime? @map("deleted_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business     Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  serviceStaff ServiceStaff[]
+  appointments Appointment[]
+  slotHolds    SlotHold[]
+
+  @@index([name(ops: raw("gin_trgm_ops"))], map: "services_name_trgm_idx", type: Gin)
+  @@map("services")
+}
+
+model Staff {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId String    @map("business_id") @db.Uuid
+  name       String
+  email      String?   @db.Citext
+  phone      String?
+  color      String    @default("#6366f1")
+  isActive   Boolean   @default(true) @map("is_active")
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business     Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  serviceStaff ServiceStaff[]
+  schedules    StaffSchedule[]
+  timeOff      StaffTimeOff[]
+  appointments Appointment[]
+  slotHolds    SlotHold[]
+
+  @@map("staff")
+}
+
+/// Who can perform what. The one tenant-adjacent table without `business_id`: both
+/// parents carry it, both FKs cascade, and a trigger asserts they match.
+model ServiceStaff {
+  serviceId String @map("service_id") @db.Uuid
+  staffId   String @map("staff_id") @db.Uuid
+
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  staff   Staff   @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@id([serviceId, staffId])
+  @@index([staffId])
+  @@map("service_staff")
+}
+
+/// Narrows business hours; never widens them. The availability algorithm intersects.
+model StaffSchedule {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  staffId    String   @map("staff_id") @db.Uuid
+  /// Denormalised for the composite index and for RLS.
+  businessId String   @map("business_id") @db.Uuid
+  weekday    Int      @db.SmallInt
+  startsAt   DateTime @map("starts_at") @db.Time(6)
+  endsAt     DateTime @map("ends_at") @db.Time(6)
+
+  staff    Staff    @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@unique([staffId, weekday, startsAt])
+  @@index([businessId, staffId, weekday])
+  @@map("staff_schedules")
+}
+
+model StaffTimeOff {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  staffId    String   @map("staff_id") @db.Uuid
+  businessId String   @map("business_id") @db.Uuid
+  startsAt   DateTime @map("starts_at") @db.Timestamptz(6)
+  endsAt     DateTime @map("ends_at") @db.Timestamptz(6)
+  reason     String?
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  staff    Staff    @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, staffId, startsAt])
+  @@map("staff_time_off")
+}
+
+model Customer {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId       String    @map("business_id") @db.Uuid
+  name             String?
+  /// E.164.
+  phone            String
+  email            String?   @db.Citext
+  notes            String?
+  tags             String[]  @default([])
+  /// Cache of the append-only consent_events log. If they disagree, the log wins.
+  consentRecording Boolean   @default(false) @map("consent_recording")
+  consentMarketing Boolean   @default(false) @map("consent_marketing")
+  /// DPDP erasure marker. COMPLIANCE.md §5.
+  erasedAt         DateTime? @map("erased_at") @db.Timestamptz(6)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business     Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  appointments Appointment[]
+  calls        Call[]
+  leads        Lead[]
+
+  @@unique([businessId, phone])
+  @@index([businessId, createdAt(sort: Desc)])
+  @@index([name(ops: raw("gin_trgm_ops"))], map: "customers_name_trgm_idx", type: Gin)
+  @@map("customers")
+}
+
+/// The centre of the product. `active_range` plus `appointments_no_overlap` are what
+/// actually prevent double-booking. DATABASE.md §4.
+model Appointment {
+  id                 String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId         String                    @map("business_id") @db.Uuid
+  customerId         String                    @map("customer_id") @db.Uuid
+  serviceId          String                    @map("service_id") @db.Uuid
+  staffId            String                    @map("staff_id") @db.Uuid
+  startsAt           DateTime                  @map("starts_at") @db.Timestamptz(6)
+  endsAt             DateTime                  @map("ends_at") @db.Timestamptz(6)
+  status             AppointmentStatus         @default(scheduled)
+  source             AppointmentSource         @default(ai_call)
+  notes              String?
+  callId             String?                   @map("call_id") @db.Uuid
+  cancelledAt        DateTime?                 @map("cancelled_at") @db.Timestamptz(6)
+  cancellationReason String?                   @map("cancellation_reason")
+  /// GENERATED ALWAYS ... STORED. Never written by application code.
+  activeRange        Unsupported("tstzrange")? @map("active_range")
+  createdAt          DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime                  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  service  Service  @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  staff    Staff    @relation(fields: [staffId], references: [id], onDelete: Restrict)
+  call     Call?    @relation(fields: [callId], references: [id], onDelete: SetNull)
+
+  @@index([businessId, startsAt], map: "appointments_tenant_time_idx")
+  @@index([businessId, staffId, startsAt], map: "appointments_staff_time_idx")
+  @@index([businessId, customerId, startsAt(sort: Desc)], map: "appointments_customer_idx")
+  @@map("appointments")
+}
+
+/// No soft delete, no retention value. Rows are garbage once expired or consumed.
+model SlotHold {
+  id         String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId String                    @map("business_id") @db.Uuid
+  staffId    String                    @map("staff_id") @db.Uuid
+  serviceId  String                    @map("service_id") @db.Uuid
+  /// NULL for dashboard holds.
+  callId     String?                   @map("call_id") @db.Uuid
+  /// 128 bits of randomness, base64url. Deliberately not the row id: the model never
+  /// receives a database identifier it could enumerate or forge. DATABASE.md §5.4.
+  token      String                    @unique
+  startsAt   DateTime                  @map("starts_at") @db.Timestamptz(6)
+  endsAt     DateTime                  @map("ends_at") @db.Timestamptz(6)
+  expiresAt  DateTime                  @map("expires_at") @db.Timestamptz(6)
+  consumedAt DateTime?                 @map("consumed_at") @db.Timestamptz(6)
+  /// GENERATED ALWAYS ... STORED. DATABASE.md §4.5.
+  liveRange  Unsupported("tstzrange")? @map("live_range")
+  createdAt  DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  staff    Staff    @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  service  Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  call     Call?    @relation(fields: [callId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, staffId, startsAt], map: "slot_holds_staff_idx")
+  @@map("slot_holds")
+}
+
+model Call {
+  id                   String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId           String        @map("business_id") @db.Uuid
+  provider             ProviderKind
+  providerCallSid      String        @map("provider_call_sid")
+  direction            CallDirection @default(inbound)
+  fromNumber           String        @map("from_number")
+  toNumber             String        @map("to_number")
+  customerId           String?       @map("customer_id") @db.Uuid
+  startedAt            DateTime      @default(now()) @map("started_at") @db.Timestamptz(6)
+  answeredAt           DateTime?     @map("answered_at") @db.Timestamptz(6)
+  endedAt              DateTime?     @map("ended_at") @db.Timestamptz(6)
+  /// Watchdog input. ARCHITECTURE.md §5 Phase F.
+  lastActivityAt       DateTime?     @map("last_activity_at") @db.Timestamptz(6)
+  durationSec          Int?          @map("duration_sec")
+  state                CallState     @default(ringing)
+  endReason            String?       @map("end_reason")
+  primaryIntent        String?       @map("primary_intent")
+  intents              String[]      @default([])
+  summary              String?
+  sentiment            String?
+  resolvedByAi         Boolean       @default(false) @map("resolved_by_ai")
+  transferred          Boolean       @default(false)
+  /// R2 key. NULL unless consent granted.
+  recordingUrl         String?       @map("recording_url")
+  recordingConsent     Boolean       @default(false) @map("recording_consent")
+  recordingDeleteAfter DateTime?     @map("recording_delete_after") @db.Timestamptz(6)
+  costMinor            Int           @default(0) @map("cost_minor")
+  tokensIn             Int           @default(0) @map("tokens_in")
+  tokensOut            Int           @default(0) @map("tokens_out")
+  createdAt            DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  business Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  customer Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  transcriptSegments TranscriptSegment[]
+  toolInvocations    ToolInvocation[]
+  appointments       Appointment[]
+  slotHolds          SlotHold[]
+  leads              Lead[]
+  consentEvents      ConsentEvent[]
+
+  @@unique([provider, providerCallSid], map: "calls_provider_sid_key")
+  @@index([businessId, startedAt(sort: Desc)], map: "calls_tenant_time_idx")
+  @@index([businessId, customerId, startedAt(sort: Desc)], map: "calls_customer_idx")
+  @@map("calls")
+}
+
+/// Written in batches every 3 seconds, not per delta. A crash loses ≤ 3 s.
+model TranscriptSegment {
+  id            String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  callId        String         @map("call_id") @db.Uuid
+  /// Denormalised for RLS and retention.
+  businessId    String         @map("business_id") @db.Uuid
+  seq           Int
+  role          TranscriptRole
+  text          String
+  startedMs     Int            @map("started_ms")
+  endedMs       Int?           @map("ended_ms")
+  /// Caller-stopped → first audio out. MASTER-PLAN §3.2.
+  turnLatencyMs Int?           @map("turn_latency_ms")
+  toolName      String?        @map("tool_name")
+  /// DPDP erasure blanks `text` and stamps this.
+  redactedAt    DateTime?      @map("redacted_at") @db.Timestamptz(6)
+
+  call     Call     @relation(fields: [callId], references: [id], onDelete: Cascade)
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@unique([callId, seq])
+  @@index([businessId, callId, seq])
+  @@map("transcript_segments")
+}
+
+/// A row per *attempt*, including rejections. `idempotency_key` is the enforcement
+/// mechanism for model retries, not a nicety. DATABASE.md §3.13.
+model ToolInvocation {
+  id             String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  callId         String     @map("call_id") @db.Uuid
+  businessId     String     @map("business_id") @db.Uuid
+  turnSeq        Int        @map("turn_seq")
+  name           String
+  /// As validated, after business_id injection.
+  args           Json       @db.JsonB
+  result         Json?      @db.JsonB
+  status         ToolStatus
+  errorCode      String?    @map("error_code")
+  durationMs     Int        @map("duration_ms")
+  idempotencyKey String     @unique @map("idempotency_key")
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  call     Call     @relation(fields: [callId], references: [id], onDelete: Cascade)
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([callId, turnSeq])
+  @@index([businessId, name, createdAt(sort: Desc)])
+  @@map("tool_invocations")
+}
+
+model Lead {
+  id            String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId    String     @map("business_id") @db.Uuid
+  callId        String?    @map("call_id") @db.Uuid
+  customerId    String?    @map("customer_id") @db.Uuid
+  name          String
+  phone         String
+  email         String?    @db.Citext
+  interest      String
+  preferredTime String?    @map("preferred_time")
+  source        String     @default("ai_call")
+  status        LeadStatus @default(new)
+  notes         String?
+  valueMinor    Int?       @map("value_minor")
+  erasedAt      DateTime?  @map("erased_at") @db.Timestamptz(6)
+  createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  call     Call?     @relation(fields: [callId], references: [id], onDelete: SetNull)
+  customer Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  @@index([businessId, status, createdAt(sort: Desc)])
+  @@index([businessId, phone])
+  @@map("leads")
+}
+
+model KnowledgeEntry {
+  id         String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId String                       @map("business_id") @db.Uuid
+  kind       KnowledgeKind                @default(faq)
+  /// Required when kind = 'faq' (CHECK).
+  question   String?
+  answer     String
+  /// EMBEDDING_DIMENSIONS. Changing it is a migration plus a re-embed.
+  embedding  Unsupported("vector(1536)")?
+  isActive   Boolean                      @default(true) @map("is_active")
+  createdAt  DateTime                     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime                     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, isActive], map: "knowledge_tenant_idx")
+  @@map("knowledge_entries")
+}
+
+/// One row per business. The system prompt is assembled from this, never hand-written
+/// into code (MASTER-PLAN §5.6).
+model AiConfig {
+  id                 String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId         String       @unique @map("business_id") @db.Uuid
+  agentName          String       @default("Nova") @map("agent_name")
+  /// CHECK: must contain an AI disclosure phrase. COMPLIANCE.md §2.
+  greetingTemplate   String       @map("greeting_template")
+  persona            AgentPersona @default(friendly)
+  voiceId            String       @default("marin") @map("voice_id")
+  language           String       @default("en-IN")
+  speakingRate       Decimal      @default(1.00) @map("speaking_rate") @db.Decimal(3, 2)
+  maxResponseWords   Int          @default(45) @map("max_response_words")
+  allowBooking       Boolean      @default(true) @map("allow_booking")
+  allowCancel        Boolean      @default(true) @map("allow_cancel")
+  allowReschedule    Boolean      @default(true) @map("allow_reschedule")
+  escalationNumber   String?      @map("escalation_number")
+  escalationHours    Json         @default("{}") @map("escalation_hours")
+  voicemailMessage   String       @map("voicemail_message")
+  /// Length-capped: free text a customer controls that lands in the system prompt.
+  customInstructions String?      @map("custom_instructions")
+  /// Per-tenant availability policy, read by the algorithm in MASTER-PLAN §5.3.
+  slotGranularityMin Int          @default(15) @map("slot_granularity_min")
+  minNoticeMinutes   Int          @default(60) @map("min_notice_minutes")
+  maxAdvanceDays     Int          @default(60) @map("max_advance_days")
+  updatedAt          DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@map("ai_configs")
+}
+
+/// `e164` is globally unique, not per tenant: the answer webhook resolves To →
+/// business_id and must be unambiguous.
+model PhoneNumber {
+  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId  String       @map("business_id") @db.Uuid
+  provider    ProviderKind
+  e164        String       @unique
+  providerRef String?      @map("provider_ref")
+  status      PhoneStatus  @default(pending)
+  verifiedAt  DateTime?    @map("verified_at") @db.Timestamptz(6)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, status])
+  @@map("phone_numbers")
+}
+
+model Subscription {
+  id                 String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId         String             @map("business_id") @db.Uuid
+  plan               String
+  status             SubscriptionStatus
+  providerRef        String?            @map("provider_ref")
+  currentPeriodStart DateTime           @map("current_period_start") @db.Timestamptz(6)
+  currentPeriodEnd   DateTime           @map("current_period_end") @db.Timestamptz(6)
+  includedMinutes    Int                @map("included_minutes")
+  minuteOverageMinor Int                @map("minute_overage_minor")
+  cancelAt           DateTime?          @map("cancel_at") @db.Timestamptz(6)
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, status])
+  @@map("subscriptions")
+}
+
+/// A metering column, not money — hence numeric, not integer minor units.
+model UsageRecord {
+  id          String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId  String      @map("business_id") @db.Uuid
+  periodStart DateTime    @map("period_start") @db.Date
+  metric      UsageMetric
+  value       Decimal     @db.Decimal(14, 2)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, periodStart, metric])
+  @@index([businessId, metric, periodStart(sort: Desc)])
+  @@map("usage_records")
+}
+
+/// Checked before answering any call. A tripped guard means the AI is never
+/// connected. MASTER-PLAN §6.4.
+model SpendGuard {
+  businessId        String    @id @map("business_id") @db.Uuid
+  dailyMinuteCap    Int       @map("daily_minute_cap")
+  dailyCostCapMinor Int       @map("daily_cost_cap_minor")
+  isTripped         Boolean   @default(false) @map("is_tripped")
+  trippedAt         DateTime? @map("tripped_at") @db.Timestamptz(6)
+  autoReset         Boolean   @default(true) @map("auto_reset")
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@map("spend_guards")
+}
+
+/// Append-only, enforced by rule and by revoked grants. A withdrawal is a new row
+/// with granted = false, never an edit. DATABASE.md §3.21.
+model ConsentEvent {
+  id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId     String        @map("business_id") @db.Uuid
+  callId         String?       @map("call_id") @db.Uuid
+  customerId     String?       @map("customer_id") @db.Uuid
+  /// E.164. Survives customer erasure — the consent record must stay findable.
+  phone          String
+  type           ConsentType
+  /// NULL = asked, not yet answered.
+  granted        Boolean?
+  method         ConsentMethod
+  /// SHA-256 hex of the exact notice spoken. COMPLIANCE.md §4.
+  noticeTextHash String        @map("notice_text_hash") @db.Char(64)
+  noticeVersion  String        @map("notice_version")
+  occurredAt     DateTime      @default(now()) @map("occurred_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  call     Call?    @relation(fields: [callId], references: [id], onDelete: SetNull)
+
+  @@index([businessId, phone, type, occurredAt(sort: Desc)])
+  @@index([businessId, occurredAt(sort: Desc)])
+  @@index([callId])
+  @@map("consent_events")
+}
+
+/// Append-only. `actor_user_id` is NULL when the actor is the AI.
+model AuditLog {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  businessId  String?  @map("business_id") @db.Uuid
+  actorUserId String?  @map("actor_user_id") @db.Uuid
+  action      String
+  entity      String
+  entityId    String?  @map("entity_id") @db.Uuid
+  before      Json?    @db.JsonB
+  after       Json?    @db.JsonB
+  ip          String?  @db.Inet
+  ua          String?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  // SetNull, not Cascade. An audit row is append-only: deleting a business must not
+  // erase the record that the business existed and what was done to it.
+  business Business? @relation(fields: [businessId], references: [id], onDelete: SetNull)
+  actor    User?     @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([businessId, createdAt(sort: Desc)])
+  @@index([entity, entityId])
+  @@index([actorUserId, createdAt(sort: Desc)])
+  @@map("audit_logs")
+}

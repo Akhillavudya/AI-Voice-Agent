@@ -1,0 +1,37 @@
+{
+  "name": "nova-reception",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Multi-tenant AI phone receptionist SaaS for local businesses in India.",
+  "packageManager": "pnpm@10.34.5",
+  "engines": {
+    "node": ">=20.11.0"
+  },
+  "type": "module",
+  "scripts": {
+    "build": "pnpm -r build",
+    "dev": "pnpm -r --parallel dev",
+    "typecheck": "pnpm -r --no-bail typecheck",
+    "lint": "pnpm -r --no-bail lint",
+    "test": "pnpm -r test",
+    "turbo:build": "turbo run build",
+    "turbo:typecheck": "turbo run typecheck",
+    "format": "prettier --write \"**/*.{ts,tsx,mjs,cjs,js,json,md,yaml,yml}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,mjs,cjs,js,json,md,yaml,yml}\"",
+    "setup:mock": "node scripts/setup-mock.mjs",
+    "env:check": "tsx packages/config/scripts/check-env.ts",
+    "clean": "turbo run clean"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.18.0",
+    "@nova/config": "workspace:*",
+    "@types/node": "^22.10.5",
+    "eslint": "^9.18.0",
+    "eslint-config-prettier": "^9.1.0",
+    "prettier": "^3.4.2",
+    "turbo": "^2.3.3",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.20.0"
+  }
+}

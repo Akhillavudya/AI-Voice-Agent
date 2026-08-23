@@ -1,0 +1,11 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+
+# pnpm 10 blocks dependency lifecycle scripts by default. Anything that legitimately
+# needs one is allowlisted here, explicitly, with a reason.
+onlyBuiltDependencies:
+  - esbuild # used by tsx / vitest for its native binary
+  - prisma # postinstall generates the client
+  - '@prisma/client' # postinstall generates the client
+  - '@prisma/engines' # postinstall downloads the query engine binary

@@ -1,0 +1,7 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "//": "Root config exists for editor tooling only. Every package typechecks itself.",
+  "extends": "./packages/config/tsconfig/base.json",
+  "files": [],
+  "exclude": ["node_modules"]
+}

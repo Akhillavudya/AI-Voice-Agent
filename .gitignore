@@ -1,0 +1,41 @@
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+build/
+.next/
+out/
+*.tsbuildinfo
+
+# Turborepo
+.turbo/
+
+# Env — NEVER commit. .env.example is the only env file in git.
+.env
+.env.*
+!.env.example
+
+# Prisma
+packages/db/prisma/generated/
+
+# Test + tooling
+coverage/
+.nyc_output/
+playwright-report/
+test-results/
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Local media captured by the mock telephony provider
+apps/voice/.recordings/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
