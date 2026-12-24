@@ -1,0 +1,588 @@
+/*
+ * Element defaults and the primitive component classes. Every rule here reads tokens
+ * and never hard-codes a colour, so one class works on the dark landing and in the
+ * light dashboard without a second copy.
+ *
+ * Class naming is `nv-<block>` / `nv-<block>__<part>` / `nv-<block>--<variant>`. The
+ * prefix is not decoration: this stylesheet is global (Next only allows global CSS
+ * from the root layout) and an unprefixed `.card` would collide with the next thing
+ * anyone writes.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-size: var(--t-body);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.018em;
+  margin: 0;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+img,
+svg,
+video {
+  max-width: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+/* The dark landing owns the whole page, overscroll included. Without this the rubber
+   band at the top of an iOS scroll shows the light default underneath it. */
+:root:has(.theme-dark) body {
+  background: #0c1020;
+}
+
+/* Numbers are compared down a column far more often than they are read in a
+   sentence. Every metric, price, duration and count uses this. */
+.nv-num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.nv-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.nv-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.nv-skip {
+  position: absolute;
+  left: var(--sp-3);
+  top: -100px;
+  z-index: 100;
+  padding: var(--sp-2) var(--sp-4);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-1);
+  transition: top var(--dur-fast) var(--ease);
+}
+
+.nv-skip:focus {
+  top: var(--sp-3);
+}
+
+/* ------------------------------------------------------------------- eyebrow */
+
+.nv-eyebrow {
+  font-family: var(--font-display);
+  font-size: var(--t-micro);
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  margin: 0;
+}
+
+/* -------------------------------------------------------------------- button */
+
+.nv-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-height: var(--control-h);
+  padding: 0 var(--sp-4);
+  font-family: var(--font-display);
+  font-size: var(--t-body);
+  font-weight: 550;
+  letter-spacing: -0.006em;
+  white-space: nowrap;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-1);
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    background var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.nv-btn:hover:not(:disabled) {
+  background: var(--surface-3);
+}
+
+.nv-btn:disabled,
+.nv-btn[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.nv-btn--primary {
+  color: var(--accent-ink);
+  background: var(--accent-fill);
+  border-color: transparent;
+}
+
+.nv-btn--primary:hover:not(:disabled) {
+  filter: brightness(1.07);
+}
+
+.nv-btn--ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink-2);
+}
+
+.nv-btn--ghost:hover:not(:disabled) {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+
+.nv-btn--danger {
+  color: var(--danger);
+  border-color: var(--danger);
+  background: transparent;
+}
+
+.nv-btn--danger:hover:not(:disabled) {
+  background: var(--danger-soft);
+}
+
+.nv-btn--lg {
+  min-height: var(--tap);
+  padding: 0 var(--sp-5);
+  font-size: 1rem;
+}
+
+.nv-btn--sm {
+  min-height: 28px;
+  padding: 0 var(--sp-3);
+  font-size: var(--t-micro);
+}
+
+.nv-btn--block {
+  width: 100%;
+}
+
+/* On a phone every button is a thumb target, whatever size it was asked for. */
+@media (pointer: coarse) {
+  .nv-btn {
+    min-height: var(--tap);
+  }
+}
+
+/* ---------------------------------------------------------------------- card */
+
+.nv-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+}
+
+.nv-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-5);
+  border-bottom: 1px solid var(--border);
+}
+
+.nv-card__title {
+  font-size: var(--t-body);
+  font-weight: 600;
+  letter-spacing: -0.008em;
+}
+
+.nv-card__body {
+  padding: var(--sp-5);
+}
+
+.nv-card__body--flush {
+  padding: 0;
+}
+
+/* --------------------------------------------------------------------- badge */
+
+.nv-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  font-size: var(--t-micro);
+  font-weight: 550;
+  line-height: 1.5;
+  border-radius: var(--r-full);
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.nv-badge--neutral {
+  color: var(--ink-2);
+  background: var(--surface-3);
+  border-color: var(--border);
+}
+
+.nv-badge--ok {
+  color: var(--ok);
+  background: var(--ok-soft);
+  border-color: currentColor;
+}
+
+.nv-badge--warn {
+  color: var(--warn);
+  background: var(--warn-soft);
+  border-color: currentColor;
+}
+
+.nv-badge--danger {
+  color: var(--danger);
+  background: var(--danger-soft);
+  border-color: currentColor;
+}
+
+.nv-badge--info {
+  color: var(--info);
+  background: var(--info-soft);
+  border-color: currentColor;
+}
+
+.nv-badge__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+
+/* --------------------------------------------------------------------- table */
+
+.nv-tablewrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.nv-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.nv-table th {
+  height: 34px;
+  padding: 0 var(--sp-4);
+  text-align: left;
+  font-size: var(--t-micro);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  background: var(--surface);
+}
+
+.nv-table td {
+  height: var(--row-h);
+  padding: 0 var(--sp-4);
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.nv-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.nv-table tbody tr:hover td {
+  background: var(--surface-2);
+}
+
+.nv-table__num {
+  text-align: right;
+}
+
+.nv-table__link {
+  color: inherit;
+  text-decoration: none;
+  font-weight: 550;
+}
+
+.nv-table__link:hover {
+  text-decoration: underline;
+}
+
+.nv-table__sub {
+  color: var(--ink-3);
+  font-size: var(--t-micro);
+}
+
+/* ---------------------------------------------------------------- empty state */
+
+.nv-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-8) var(--sp-5);
+  text-align: center;
+}
+
+.nv-empty__mark {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-2);
+  background: var(--surface-3);
+  color: var(--ink-3);
+}
+
+.nv-empty__title {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.nv-empty__body {
+  max-width: 40ch;
+  color: var(--ink-3);
+}
+
+/* ------------------------------------------------------------------ skeleton */
+
+.nv-skel {
+  display: block;
+  border-radius: var(--r-1);
+  background: linear-gradient(
+    90deg,
+    var(--surface-3) 0%,
+    var(--surface-2) 40%,
+    var(--surface-3) 80%
+  );
+  background-size: 300% 100%;
+  animation: nv-shimmer 1.4s linear infinite;
+}
+
+@keyframes nv-shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -150% 0;
+  }
+}
+
+.nv-skel__row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  height: var(--row-h);
+  padding: 0 var(--sp-4);
+  border-bottom: 1px solid var(--border);
+}
+
+/* --------------------------------------------------------------------- field */
+
+.nv-field {
+  display: grid;
+  gap: 6px;
+  margin-bottom: var(--sp-4);
+}
+
+.nv-field__label {
+  font-size: var(--t-body);
+  font-weight: 550;
+}
+
+.nv-field__hint {
+  font-size: var(--t-micro);
+  color: var(--ink-3);
+}
+
+.nv-field__error {
+  font-size: var(--t-micro);
+  color: var(--danger);
+}
+
+.nv-input,
+.nv-select,
+.nv-textarea {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 8px 10px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-1);
+  transition: border-color var(--dur-fast) var(--ease);
+}
+
+.nv-textarea {
+  min-height: 96px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.nv-input:hover,
+.nv-select:hover,
+.nv-textarea:hover {
+  border-color: var(--ink-3);
+}
+
+.nv-input::placeholder,
+.nv-textarea::placeholder {
+  color: var(--ink-3);
+}
+
+.nv-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.nv-switch {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: var(--sp-3) 0;
+}
+
+.nv-switch input {
+  width: 18px;
+  height: 18px;
+  margin: 3px 0 0;
+  accent-color: var(--accent-fill);
+  flex: none;
+}
+
+.nv-switch__text {
+  display: grid;
+  gap: 2px;
+}
+
+/* --------------------------------------------------------------------- alert */
+
+.nv-alert {
+  display: flex;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-1);
+  border: 1px solid transparent;
+  margin-bottom: var(--sp-4);
+}
+
+.nv-alert--error {
+  color: var(--danger);
+  background: var(--danger-soft);
+  border-color: currentColor;
+}
+
+.nv-alert--ok {
+  color: var(--ok);
+  background: var(--ok-soft);
+  border-color: currentColor;
+}
+
+.nv-alert--warn {
+  color: var(--warn);
+  background: var(--warn-soft);
+  border-color: currentColor;
+}
+
+.nv-alert--info {
+  color: var(--info);
+  background: var(--info-soft);
+  border-color: currentColor;
+}
+
+/* ------------------------------------------------------------------- dialog */
+
+.nv-dialog {
+  width: min(28rem, calc(100vw - 32px));
+  padding: 0;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-2);
+  box-shadow: var(--shadow-2);
+}
+
+.nv-dialog::backdrop {
+  background: rgba(8, 11, 22, 0.55);
+}
+
+.nv-dialog__body {
+  padding: var(--sp-5);
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.nv-dialog__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  padding: var(--sp-4) var(--sp-5);
+  border-top: 1px solid var(--border);
+}
+
+/* ---------------------------------------------------------- reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

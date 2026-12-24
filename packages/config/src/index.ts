@@ -8,6 +8,7 @@ export {
   getEnv,
   loadEnv,
   loadDotEnvFile,
+  loadNearestEnvFile,
   resetEnvCache,
   envSchema,
   EnvValidationError,

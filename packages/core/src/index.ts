@@ -123,6 +123,9 @@ export type {
   Slot,
 } from './availability'
 
+export { answerInboundCall } from './answer'
+export type { AnswerDecision, AnswerDeps, AnswerInput } from './answer'
+
 export { checkAvailability } from './check-availability'
 export type {
   CheckAvailabilityData,

@@ -7,7 +7,8 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./env-first": "./src/env-first.ts"
+    "./env-first": "./src/env-first.ts",
+    "./repositories": "./src/repositories/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -27,7 +28,9 @@
     "@nova/config": "workspace:*",
     "@prisma/client": "^6.2.1",
     "bcryptjs": "^3.0.3",
-    "zod": "^3.25.76"
+    "zod": "^3.25.76",
+    "@nova/core": "workspace:*",
+    "@nova/agent": "workspace:*"
   },
   "devDependencies": {
     "@types/bcryptjs": "^3.0.0",

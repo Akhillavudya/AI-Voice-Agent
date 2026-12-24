@@ -1,0 +1,740 @@
+/*
+ * The dark landing. Scoped under `.marketing` so it cannot leak into the dashboard,
+ * which shares this stylesheet because Next only serves global CSS from the root layout.
+ *
+ * The signature element is `.nv-call` — a live call rendered as a document: a ruled
+ * column of elapsed timestamps, a waveform that moves only for whoever is speaking, and
+ * the tool chips that appear mid-conversation. It is the only thing on the page that
+ * animates. MASTER-PLAN 7.1: no scroll-jacking, no parallax, no animated counters.
+ */
+
+.marketing {
+  background: var(--bg);
+  color: var(--ink);
+  font-size: var(--t-read);
+  line-height: 1.6;
+}
+
+.marketing .nv-shell {
+  width: 100%;
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: 0 var(--sp-5);
+}
+
+/* --------------------------------------------------------------------- nav */
+
+.nv-nav {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(12, 16, 32, 0.82);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+}
+
+.nv-nav__inner {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-5);
+  height: 60px;
+}
+
+.nv-nav__links {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-5);
+  margin-left: auto;
+  font-size: var(--t-body);
+}
+
+.nv-nav__links a {
+  color: var(--ink-2);
+  text-decoration: none;
+  transition: color var(--dur-fast) var(--ease);
+}
+
+.nv-nav__links a:hover {
+  color: var(--ink);
+}
+
+@media (max-width: 860px) {
+  .nv-nav__links a[data-secondary] {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------------- brand */
+
+.nv-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  color: var(--ink);
+}
+
+/* Four bars at rest — the product's own waveform, frozen. */
+.nv-brand__mark {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 16px;
+}
+
+.nv-brand__mark i {
+  display: block;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.nv-brand__mark i:nth-child(1) {
+  height: 6px;
+}
+.nv-brand__mark i:nth-child(2) {
+  height: 14px;
+}
+.nv-brand__mark i:nth-child(3) {
+  height: 9px;
+}
+.nv-brand__mark i:nth-child(4) {
+  height: 16px;
+}
+
+/* -------------------------------------------------------------------- hero */
+
+.nv-hero {
+  padding: var(--sp-8) 0 var(--sp-7);
+}
+
+.nv-hero__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--sp-8);
+  align-items: start;
+}
+
+@media (max-width: 1000px) {
+  .nv-hero__grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-6);
+  }
+}
+
+.nv-hero h1 {
+  font-size: clamp(2rem, 5.2vw, 3.25rem);
+  line-height: 1.03;
+  letter-spacing: -0.032em;
+  margin: var(--sp-4) 0 var(--sp-4);
+}
+
+.nv-hero h1 em {
+  font-style: normal;
+  color: var(--accent);
+}
+
+.nv-hero__sub {
+  color: var(--ink-2);
+  font-size: 1.0625rem;
+  max-width: 46ch;
+}
+
+.nv-hero__cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  margin-top: var(--sp-5);
+}
+
+.nv-hero__trust {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-4);
+  margin-top: var(--sp-5);
+  padding-top: var(--sp-5);
+  border-top: 1px solid var(--border);
+  font-size: var(--t-body);
+  color: var(--ink-3);
+}
+
+.nv-hero__trust b {
+  display: block;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 620;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* --------------------------------------------------- the call panel (signature) */
+
+.nv-call {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-3);
+  box-shadow: var(--shadow-2);
+  overflow: hidden;
+}
+
+.nv-call__head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: var(--t-micro);
+  color: var(--ink-3);
+}
+
+.nv-call__live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ok);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.nv-call__live i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: nv-pulse 2s var(--ease) infinite;
+}
+
+@keyframes nv-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.nv-call__clock {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  color: var(--ink-2);
+}
+
+.nv-call__body {
+  padding: var(--sp-4) 0;
+  min-height: 22rem;
+  max-height: 24rem;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+@media (max-width: 640px) {
+  .nv-call__body {
+    min-height: 19rem;
+    max-height: 20rem;
+  }
+}
+
+.nv-line {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: var(--sp-3);
+  padding: 7px var(--sp-4);
+  font-size: var(--t-body);
+  line-height: 1.45;
+  animation: nv-line-in 220ms var(--ease) both;
+}
+
+@keyframes nv-line-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.nv-line__at {
+  font-family: var(--font-mono);
+  font-size: var(--t-micro);
+  color: var(--ink-3);
+  padding-top: 3px;
+  border-right: 1px solid var(--border);
+  margin-right: calc(var(--sp-3) * -1 + 1px);
+  padding-right: var(--sp-3);
+  text-align: right;
+}
+
+.nv-line__who {
+  font-family: var(--font-display);
+  font-size: var(--t-micro);
+  font-weight: 620;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+
+.nv-line--agent .nv-line__who {
+  color: var(--accent);
+}
+
+.nv-line--caller .nv-line__who {
+  color: var(--info);
+}
+
+.nv-line__text {
+  color: var(--ink);
+}
+
+.nv-line--caller .nv-line__text {
+  color: var(--ink-2);
+}
+
+/* The tool chip. This is the detail that makes an owner believe the answer came from
+   their data and not from a language model's imagination. */
+.nv-line__tool {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 3px 9px;
+  font-family: var(--font-mono);
+  font-size: var(--t-micro);
+  color: var(--ink-2);
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-full);
+}
+
+.nv-line__tool b {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.nv-line__tool span {
+  color: var(--ink-3);
+}
+
+/* --------------------------------------------------------------- waveform */
+
+.nv-wave {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 18px;
+  margin-bottom: 4px;
+}
+
+.nv-wave i {
+  display: block;
+  width: 2px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--border-strong);
+  transform-origin: center;
+}
+
+.nv-wave--agent i {
+  background: var(--accent-line);
+}
+
+.nv-wave--caller i {
+  background: rgba(138, 180, 255, 0.35);
+}
+
+.nv-wave--active i {
+  animation: nv-bar 900ms var(--ease) infinite alternate;
+}
+
+@keyframes nv-bar {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(4.5);
+  }
+}
+
+/* Reduced motion: the transcript is delivered complete and nothing moves. The
+   information is identical; only the performance is dropped. */
+@media (prefers-reduced-motion: reduce) {
+  .nv-wave--active i {
+    animation: none;
+    transform: scaleY(2.4);
+  }
+}
+
+/* ---------------------------------------------------------------- sections */
+
+.nv-section {
+  padding: var(--sp-8) 0;
+  border-top: 1px solid var(--border);
+}
+
+.nv-section__head {
+  max-width: 62ch;
+  margin-bottom: var(--sp-6);
+}
+
+.nv-section__head h2 {
+  font-size: clamp(1.5rem, 3.4vw, 2rem);
+  line-height: 1.12;
+  margin: var(--sp-3) 0 var(--sp-3);
+}
+
+.nv-section__head p {
+  color: var(--ink-2);
+}
+
+/* ------------------------------------------------------------ feature grid */
+
+.nv-features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  overflow: hidden;
+}
+
+.nv-feature {
+  background: var(--bg);
+  padding: var(--sp-5);
+  display: grid;
+  gap: var(--sp-2);
+  align-content: start;
+}
+
+.nv-feature h3 {
+  font-size: 1rem;
+  letter-spacing: -0.01em;
+}
+
+.nv-feature p {
+  color: var(--ink-3);
+  font-size: var(--t-body);
+  line-height: 1.55;
+}
+
+.nv-feature__key {
+  font-family: var(--font-mono);
+  font-size: var(--t-micro);
+  color: var(--accent);
+}
+
+/* -------------------------------------------------------------- how it works */
+
+.nv-steps {
+  display: grid;
+  gap: 0;
+  counter-reset: nv-step;
+}
+
+.nv-step {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  gap: var(--sp-5);
+  padding: var(--sp-5) 0;
+  border-top: 1px solid var(--border);
+}
+
+.nv-step:last-child {
+  border-bottom: 1px solid var(--border);
+}
+
+.nv-step__n {
+  font-family: var(--font-mono);
+  font-size: var(--t-micro);
+  color: var(--accent);
+  padding-top: 4px;
+}
+
+.nv-step h3 {
+  font-size: 1.125rem;
+  margin-bottom: var(--sp-2);
+}
+
+.nv-step p {
+  color: var(--ink-2);
+  font-size: var(--t-body);
+  max-width: 68ch;
+}
+
+@media (max-width: 640px) {
+  .nv-step {
+    grid-template-columns: 1fr;
+    gap: var(--sp-2);
+  }
+}
+
+/* ----------------------------------------------------------------- pricing */
+
+.nv-plans {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--sp-4);
+  align-items: start;
+}
+
+.nv-plan {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  padding: var(--sp-5);
+  display: grid;
+  gap: var(--sp-4);
+  align-content: start;
+}
+
+.nv-plan--featured {
+  border-color: var(--accent-line);
+  background: var(--surface-2);
+}
+
+.nv-plan__price {
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  font-weight: 620;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.nv-plan__price small {
+  font-size: var(--t-body);
+  font-weight: 450;
+  color: var(--ink-3);
+  letter-spacing: 0;
+}
+
+.nv-plan__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--sp-2);
+  font-size: var(--t-body);
+  color: var(--ink-2);
+}
+
+.nv-plan__list li {
+  display: grid;
+  grid-template-columns: 16px 1fr;
+  gap: var(--sp-2);
+}
+
+.nv-plan__list svg {
+  color: var(--accent);
+  margin-top: 4px;
+}
+
+/* --------------------------------------------------------------------- faq */
+
+.nv-faq {
+  display: grid;
+  max-width: 74ch;
+}
+
+.nv-faq details {
+  border-top: 1px solid var(--border);
+  padding: var(--sp-4) 0;
+}
+
+.nv-faq details:last-of-type {
+  border-bottom: 1px solid var(--border);
+}
+
+.nv-faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 550;
+  list-style: none;
+  min-height: var(--tap);
+}
+
+.nv-faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.nv-faq summary::after {
+  content: "+";
+  font-family: var(--font-mono);
+  color: var(--accent);
+  flex: none;
+}
+
+.nv-faq details[open] summary::after {
+  content: "\2212";
+}
+
+.nv-faq p {
+  color: var(--ink-2);
+  font-size: var(--t-body);
+  margin-top: var(--sp-3);
+  max-width: 68ch;
+}
+
+/* ------------------------------------------------------------- industries */
+
+.nv-industries {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--sp-3);
+}
+
+.nv-industry {
+  display: grid;
+  gap: 6px;
+  padding: var(--sp-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  text-decoration: none;
+  transition:
+    border-color var(--dur) var(--ease),
+    background var(--dur) var(--ease);
+}
+
+.nv-industry:hover {
+  border-color: var(--accent-line);
+  background: var(--surface-2);
+}
+
+.nv-industry strong {
+  font-family: var(--font-display);
+  font-size: 1rem;
+}
+
+.nv-industry span {
+  color: var(--ink-3);
+  font-size: var(--t-body);
+}
+
+/* --------------------------------------------------------------------- cta */
+
+.nv-cta {
+  display: grid;
+  gap: var(--sp-4);
+  justify-items: center;
+  text-align: center;
+  padding: var(--sp-8) var(--sp-5);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-3);
+}
+
+.nv-cta h2 {
+  font-size: clamp(1.5rem, 3.4vw, 2rem);
+  max-width: 22ch;
+}
+
+.nv-cta p {
+  color: var(--ink-2);
+  max-width: 52ch;
+}
+
+/* ------------------------------------------------------------------ footer */
+
+.nv-footer {
+  border-top: 1px solid var(--border);
+  padding: var(--sp-7) 0 var(--sp-6);
+  font-size: var(--t-body);
+  color: var(--ink-3);
+}
+
+.nv-footer__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr));
+  gap: var(--sp-6);
+  margin-bottom: var(--sp-6);
+}
+
+@media (max-width: 760px) {
+  .nv-footer__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.nv-footer h3 {
+  font-size: var(--t-micro);
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  margin-bottom: var(--sp-3);
+}
+
+.nv-footer ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.nv-footer a {
+  text-decoration: none;
+}
+
+.nv-footer a:hover {
+  color: var(--ink);
+}
+
+.nv-footer__legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-4);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--border);
+  font-size: var(--t-micro);
+}
+
+/* -------------------------------------------------------------- prose (legal) */
+
+.nv-prose {
+  max-width: 72ch;
+  font-size: 1rem;
+  color: var(--ink-2);
+}
+
+.nv-prose h2 {
+  font-size: 1.25rem;
+  color: var(--ink);
+  margin: var(--sp-6) 0 var(--sp-3);
+}
+
+.nv-prose h3 {
+  font-size: 1rem;
+  color: var(--ink);
+  margin: var(--sp-5) 0 var(--sp-2);
+}
+
+.nv-prose p,
+.nv-prose li {
+  margin-bottom: var(--sp-3);
+}
+
+.nv-prose ul,
+.nv-prose ol {
+  padding-left: var(--sp-5);
+}
+
+.nv-prose a {
+  color: var(--accent);
+}

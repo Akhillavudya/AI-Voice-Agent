@@ -38,11 +38,14 @@ export const MAX_CALL_DURATION_MS = 15 * 60_000
  * loudly in a test rather than quietly writing a state nobody can explain later.
  */
 const TRANSITIONS: Readonly<Record<CallState, readonly CallState[]>> = {
-  ringing: ['connecting', 'ended', 'voicemail'],
-  connecting: ['greeting', 'ended', 'voicemail', 'transferring'],
-  greeting: ['active', 'transferring', 'voicemail', 'ended'],
-  active: ['tool_pending', 'transferring', 'voicemail', 'ended'],
-  tool_pending: ['active', 'transferring', 'voicemail', 'ended'],
+  ringing: ['connecting', 'failing', 'ended', 'voicemail'],
+  connecting: ['greeting', 'failing', 'ended', 'voicemail', 'transferring'],
+  greeting: ['active', 'failing', 'transferring', 'voicemail', 'ended'],
+  active: ['tool_pending', 'failing', 'transferring', 'voicemail', 'ended'],
+  tool_pending: ['active', 'failing', 'transferring', 'voicemail', 'ended'],
+  // The failure ladder's holding state. It can recover (levels 0-3 often do), hand over
+  // to a person (level 4), take a message (level 5), or give up (level 6).
+  failing: ['active', 'transferring', 'voicemail', 'ended'],
   transferring: ['transferred', 'voicemail', 'ended'],
   transferred: [],
   voicemail: ['ended'],

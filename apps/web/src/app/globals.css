@@ -1,194 +1,158 @@
-/* Auth pages only. The dashboard's design system arrives with the dashboard. */
+/*
+ * The auth screens. Everything else in the app is built from @nova/ui, and these
+ * pages predate it — so rather than rewrite five working forms, this file keeps their
+ * markup and re-points every value at a design token. The result is the same HTML in
+ * the new palette.
+ *
+ * Scoped under `.auth`, which the (auth) layout puts on its wrapper. The original
+ * version styled bare `main`, `input` and `button`, and those selectors would now
+ * reach into the dashboard.
+ */
 
-:root {
-  --bg: #fbfaf9;
-  --surface: #ffffff;
-  --border: #e4e1dd;
-  --ink: #1c1a18;
-  --muted: #6b6560;
-  --accent: #1a5f4a;
-  --accent-ink: #ffffff;
-  --danger: #9a2820;
-  --danger-bg: #fdf1f0;
-  --ok: #1a5f4a;
-  --ok-bg: #eef5f2;
-  --radius: 10px;
-  --focus: #0b63d6;
+.auth {
+  --radius: var(--r-2);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #16171a;
-    --surface: #1e2024;
-    --border: #33363c;
-    --ink: #f2f1ef;
-    --muted: #a8a49f;
-    --accent: #4dbf9a;
-    --accent-ink: #0e1512;
-    --danger: #ff9a90;
-    --danger-bg: #2c1c1a;
-    --ok: #4dbf9a;
-    --ok-bg: #16241f;
-    --focus: #7fb2ff;
-  }
-}
-
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--ink);
-  font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  -webkit-font-smoothing: antialiased;
-}
-
-main {
+.auth main {
   min-height: 100dvh;
   display: grid;
   place-items: center;
-  padding: 24px 16px 48px;
+  padding: var(--sp-5) var(--sp-4) var(--sp-7);
 }
 
-.card {
+.auth .card {
   width: 100%;
   max-width: 26rem;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 28px 24px;
+  padding: var(--sp-6) var(--sp-5);
 }
 
-.brand {
-  font-size: 0.8125rem;
-  letter-spacing: 0.08em;
+.auth .brand {
+  font-family: var(--font-display);
+  font-size: var(--t-micro);
+  letter-spacing: 0.09em;
   text-transform: uppercase;
-  color: var(--muted);
-  margin: 0 0 20px;
+  color: var(--ink-3);
+  margin: 0 0 var(--sp-5);
 }
 
-h1 {
-  font-size: 1.5rem;
-  line-height: 1.25;
-  margin: 0 0 8px;
+.auth h1 {
+  font-size: var(--t-h2);
+  line-height: 1.2;
+  margin: 0 0 var(--sp-2);
 }
 
-.lede {
-  color: var(--muted);
-  margin: 0 0 24px;
+.auth .lede {
+  color: var(--ink-3);
+  margin: 0 0 var(--sp-5);
 }
 
-label {
+.auth label {
   display: block;
-  font-weight: 600;
-  font-size: 0.9375rem;
+  font-weight: 550;
   margin-bottom: 6px;
 }
 
-input[type='email'],
-input[type='password'],
-input[type='text'] {
+.auth input[type='email'],
+.auth input[type='password'],
+.auth input[type='text'] {
   width: 100%;
-  min-height: 44px;
+  min-height: var(--tap);
   padding: 10px 12px;
-  font: inherit;
   color: var(--ink);
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-1);
 }
 
-.field {
-  margin-bottom: 18px;
+.auth .field {
+  margin-bottom: var(--sp-4);
 }
 
-.hint {
+.auth .hint {
   display: block;
-  color: var(--muted);
-  font-size: 0.875rem;
+  color: var(--ink-3);
+  font-size: var(--t-micro);
   margin-top: 6px;
 }
 
-button,
-.button {
+.auth button,
+.auth .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: 44px;
+  min-height: var(--tap);
   padding: 10px 16px;
-  font: inherit;
+  font-family: var(--font-display);
   font-weight: 600;
   color: var(--accent-ink);
-  background: var(--accent);
+  background: var(--accent-fill);
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--r-1);
   cursor: pointer;
   text-decoration: none;
 }
 
-.button--secondary {
+.auth .button--secondary {
   color: var(--ink);
   background: transparent;
-  border-color: var(--border);
+  border-color: var(--border-strong);
 }
 
-:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
+.auth .alert {
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-1);
+  margin-bottom: var(--sp-5);
 }
 
-.alert {
-  padding: 12px 14px;
-  border-radius: 8px;
-  margin-bottom: 20px;
-  font-size: 0.9375rem;
-}
-
-.alert--error {
+.auth .alert--error {
   color: var(--danger);
-  background: var(--danger-bg);
+  background: var(--danger-soft);
   border: 1px solid currentColor;
 }
 
-.alert--ok {
+.auth .alert--ok {
   color: var(--ok);
-  background: var(--ok-bg);
+  background: var(--ok-soft);
   border: 1px solid currentColor;
 }
 
-.divider {
+.auth .divider {
   display: flex;
   align-items: center;
-  gap: 12px;
-  color: var(--muted);
-  font-size: 0.875rem;
-  margin: 20px 0;
+  gap: var(--sp-3);
+  color: var(--ink-3);
+  font-size: var(--t-micro);
+  margin: var(--sp-5) 0;
 }
 
-.divider::before,
-.divider::after {
+.auth .divider::before,
+.auth .divider::after {
   content: '';
   flex: 1;
   height: 1px;
   background: var(--border);
 }
 
-.footnote {
-  margin: 24px 0 0;
-  color: var(--muted);
-  font-size: 0.9375rem;
+.auth .footnote {
+  margin: var(--sp-5) 0 0;
+  color: var(--ink-3);
   text-align: center;
 }
 
-a {
-  color: inherit;
+.auth ul {
+  list-style: none;
+  margin: 0 0 var(--sp-5);
+  padding: 0;
+  display: grid;
+  gap: var(--sp-2);
 }
 
-code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+.auth code {
+  font-family: var(--font-mono);
   font-size: 0.875em;
   word-break: break-all;
 }

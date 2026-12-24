@@ -47,11 +47,16 @@ export type {
   NewAppointment,
   NewHold,
   NewLead,
+  PhoneNumberRepository,
+  PhoneNumberRow,
   ScheduleRepository,
   SpendGuardRepository,
   SpendGuardRow,
   SubscriptionRepository,
   SubscriptionRow,
+  TranscriptRepository,
+  TranscriptRole,
+  TranscriptSegmentRow,
   UsageMetric,
   UsageRepository,
   UsageRow,
@@ -70,9 +75,11 @@ import type {
   HoldRepository,
   KnowledgeRepository,
   LeadRepository,
+  PhoneNumberRepository,
   ScheduleRepository,
   SpendGuardRepository,
   SubscriptionRepository,
+  TranscriptRepository,
   UsageRepository,
 } from './repositories'
 
@@ -89,6 +96,8 @@ export interface CoreDeps {
   readonly customers: CustomerRepository
   readonly leads: LeadRepository
   readonly calls: CallRepository
+  readonly transcripts: TranscriptRepository
+  readonly phoneNumbers: PhoneNumberRepository
   readonly knowledge: KnowledgeRepository
   readonly usage: UsageRepository
   readonly subscriptions: SubscriptionRepository

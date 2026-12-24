@@ -18,6 +18,8 @@
     "turbo:typecheck": "turbo run typecheck",
     "format": "prettier --write \"**/*.{ts,tsx,mjs,cjs,js,json,md,yaml,yml}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,mjs,cjs,js,json,md,yaml,yml}\"",
+    "agent:chat": "pnpm --filter @nova/agent chat",
+    "agent:eval": "pnpm --filter @nova/agent eval",
     "setup:mock": "node scripts/setup-mock.mjs",
     "env:check": "tsx packages/config/scripts/check-env.ts",
     "clean": "turbo run clean"

@@ -6,6 +6,7 @@
  * concrete implementation. Composition happens in apps/*, never in core.
  */
 
+export * as audio from './audio/index'
 export * as telephony from './telephony/index'
 export * as speech from './speech/index'
 export * as llm from './llm/index'

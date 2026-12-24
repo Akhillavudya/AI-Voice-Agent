@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nova · dev call</title>
+    <link rel="icon" href="data:," />
+    <style>
+      /*
+       * Dark, dense, tabular numerals — MASTER-PLAN 7.1. This is a working instrument,
+       * not a marketing page: every number on it is one you read while listening.
+       */
+      :root {
+        --bg: #0b0d10;
+        --panel: #12151a;
+        --line: #222833;
+        --ink: #e6e9ef;
+        --muted: #8b94a3;
+        --accent: #6ee7b7;
+        --warn: #fbbf24;
+        --error: #f87171;
+        --radius: 10px;
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: baseline;
+        padding: 20px 24px;
+        border-bottom: 1px solid var(--line);
+      }
+      h1 {
+        margin: 0;
+        font-size: 20px;
+        letter-spacing: -0.01em;
+      }
+      .sub {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      main {
+        display: grid;
+        gap: 16px;
+        padding: 20px 24px 48px;
+        max-width: 1180px;
+        grid-template-columns: minmax(0, 1fr);
+      }
+      @media (min-width: 900px) {
+        main {
+          grid-template-columns: 340px minmax(0, 1fr);
+          align-items: start;
+        }
+      }
+      section {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 16px;
+      }
+      h2 {
+        margin: 0 0 12px;
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      label {
+        display: block;
+        margin-bottom: 4px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      select,
+      input[type='text'] {
+        width: 100%;
+        padding: 9px 10px;
+        margin-bottom: 12px;
+        background: #0e1116;
+        color: var(--ink);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        font: inherit;
+      }
+      button {
+        min-height: 44px;
+        padding: 0 16px;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        background: #171b22;
+        color: var(--ink);
+        font: inherit;
+        font-weight: 500;
+        cursor: pointer;
+      }
+      button:hover:not(:disabled) {
+        border-color: #38404f;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      button.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #04211a;
+      }
+      :is(button, select, input, a):focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+        gap: 10px;
+        margin-top: 4px;
+      }
+      .metric {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 8px 10px;
+      }
+      .metric dt {
+        margin: 0;
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .metric dd {
+        margin: 2px 0 0;
+        font-size: 17px;
+        font-weight: 600;
+      }
+      #status {
+        font-weight: 600;
+      }
+      #status[data-tone='live'] {
+        color: var(--accent);
+      }
+      #status[data-tone='busy'] {
+        color: var(--warn);
+      }
+      #status[data-tone='error'] {
+        color: var(--error);
+      }
+      ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      #transcript {
+        max-height: 42vh;
+        overflow-y: auto;
+        display: grid;
+        gap: 6px;
+      }
+      .turn {
+        display: grid;
+        grid-template-columns: 54px minmax(0, 1fr) auto;
+        gap: 10px;
+        padding: 7px 8px;
+        border-radius: 8px;
+        background: #0e1116;
+        align-items: baseline;
+      }
+      .turn[data-role='caller'] .who {
+        color: var(--muted);
+      }
+      .turn[data-role='assistant'] .who {
+        color: var(--accent);
+      }
+      .who {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+      }
+      .said {
+        overflow-wrap: anywhere;
+      }
+      .ms {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      #tools {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        max-height: 120px;
+        overflow-y: auto;
+      }
+      .chip {
+        display: inline-flex;
+        gap: 8px;
+        align-items: baseline;
+        padding: 4px 9px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        font-size: 12px;
+        background: #0e1116;
+      }
+      .chip[data-ok='false'] {
+        border-color: #4a2226;
+        color: var(--error);
+      }
+      .chip-ms {
+        color: var(--muted);
+      }
+      #log {
+        max-height: 140px;
+        overflow-y: auto;
+        font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+        font-size: 12px;
+        color: var(--muted);
+        display: grid;
+        gap: 3px;
+      }
+      code {
+        font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+        color: var(--muted);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+          animation: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Nova · dev call</h1>
+      <p class="sub">
+        The mock telephony provider. Same WebSocket frames as Exotel — 16&nbsp;kHz PCM16
+        instead of 8&nbsp;kHz, so the resampler is exercised.
+      </p>
+    </header>
+
+    <main>
+      <section aria-labelledby="controls-heading">
+        <h2 id="controls-heading">Call</h2>
+
+        <label for="number">Dial</label>
+        <select id="number"></select>
+
+        <label for="from">Calling from</label>
+        <input id="from" type="text" value="+919876543210" inputmode="tel" />
+
+        <div class="row">
+          <button id="dial" class="primary" type="button">Call</button>
+          <button id="hangup" type="button" disabled>Hang up</button>
+        </div>
+
+        <h2 style="margin-top: 20px">Keypad</h2>
+        <div class="row">
+          <button type="button" data-digit="1" aria-label="Press 1 for a human">1 · human</button>
+          <button type="button" data-digit="0" aria-label="Press 0 to leave a message">
+            0 · message
+          </button>
+        </div>
+
+        <h2 style="margin-top: 20px">Status</h2>
+        <p id="status" data-tone="idle">idle</p>
+        <dl class="metrics">
+          <div class="metric"><dt>Call state</dt><dd id="call-state">—</dd></div>
+          <div class="metric"><dt>Media</dt><dd id="media-state">—</dd></div>
+          <div class="metric"><dt>P50 turn</dt><dd id="p50">—</dd></div>
+          <div class="metric"><dt>P95 turn</dt><dd id="p95">—</dd></div>
+          <div class="metric"><dt>In flight</dt><dd id="buffer">0 ms</dd></div>
+        </dl>
+        <p class="sub" style="margin-bottom: 0">
+          call <code id="call-id">—</code>
+        </p>
+      </section>
+
+      <div style="display: grid; gap: 16px">
+        <section aria-labelledby="transcript-heading">
+          <h2 id="transcript-heading">Transcript</h2>
+          <ul id="transcript" aria-live="polite"></ul>
+
+          <form id="say-form" class="row" style="margin-top: 12px">
+            <label for="say" class="sr-only" style="position: absolute; left: -9999px"
+              >What you say</label
+            >
+            <input
+              id="say"
+              type="text"
+              placeholder="Speak, or type what you would say…"
+              autocomplete="off"
+              disabled
+              style="flex: 1 1 260px; margin-bottom: 0"
+            />
+            <button type="submit">Send</button>
+          </form>
+        </section>
+
+        <section aria-labelledby="tools-heading">
+          <h2 id="tools-heading">Tool calls</h2>
+          <ul id="tools" aria-live="polite"></ul>
+        </section>
+
+        <section aria-labelledby="log-heading">
+          <h2 id="log-heading">Events</h2>
+          <div id="log" role="log" aria-live="polite"></div>
+        </section>
+      </div>
+    </main>
+
+    <script type="module" src="/dev/dev-call.js"></script>
+  </body>
+</html>

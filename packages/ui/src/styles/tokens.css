@@ -1,0 +1,175 @@
+/*
+ * Design tokens. The contract between packages/ui and every app that renders it.
+ *
+ * MASTER-PLAN 7.1 fixes four things and this file is where they become real:
+ * one accent, a neutral ramp and semantic states; a dark landing and a light
+ * dashboard; a type scale with actual hierarchy; motion of 150-200ms on state
+ * change only.
+ *
+ * The accent is a single hue — saffron amber — and it appears in both themes as a
+ * ramp of the same hue rather than as two different accents. `--accent` is always
+ * the text-safe end (>= 4.5:1 on that theme's background) and `--accent-fill` is
+ * always the fill, paired with `--accent-ink`. Reach for the right one: amber text
+ * on white at the fill value would fail contrast, and that is the mistake this
+ * split exists to prevent.
+ *
+ * Themes are opt-in classes, not media queries. The dashboard is light because a
+ * data table is light, and the landing is dark because a phone call at 9pm is dark;
+ * neither is the visitor's system preference to decide.
+ */
+
+:root {
+  /* ------------------------------------------------------------------ type */
+  --font-display:
+    'Inter Tight', 'Geist', 'Satoshi', 'Segoe UI Variable Display', -apple-system,
+    BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-text:
+    'Inter', 'Geist Sans', 'Segoe UI Variable Text', -apple-system, BlinkMacSystemFont,
+    'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, monospace;
+
+  --t-display: 2.75rem; /* 44 — hero only */
+  --t-h1: 2rem; /* 32 */
+  --t-h2: 1.5rem; /* 24 */
+  --t-h3: 1.25rem; /* 20 */
+  --t-body: 0.875rem; /* 14 — the dashboard's base size */
+  --t-read: 1.0625rem; /* 17 — marketing prose */
+  --t-micro: 0.75rem; /* 12 — labels, table heads, meta */
+
+  /* ---------------------------------------------------------------- space */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+  --sp-8: 64px;
+
+  --r-1: 6px;
+  --r-2: 10px;
+  --r-3: 14px;
+  --r-full: 999px;
+
+  /* Row height for dense tables. Linear, not a template. */
+  --row-h: 40px;
+  --control-h: 36px;
+  /* Anything a thumb has to hit is at least this tall, whatever --control-h says. */
+  --tap: 44px;
+  --sidebar-w: 236px;
+  --topbar-h: 52px;
+  --measure: 1120px;
+
+  /* --------------------------------------------------------------- motion */
+  --dur: 170ms;
+  --dur-fast: 110ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+/* --------------------------------------------------------------- dark theme */
+
+.theme-dark {
+  --bg: #0c1020;
+  --bg-sunken: #080b16;
+  --surface: #121729;
+  --surface-2: #1a2036;
+  --surface-3: #222947;
+  --border: #262d45;
+  --border-strong: #38415e;
+
+  --ink: #f0f2f8;
+  --ink-2: #b6bcd0;
+  --ink-3: #8189a3;
+
+  --accent: #f2be55;
+  --accent-fill: #f2be55;
+  --accent-ink: #221701;
+  --accent-soft: rgba(242, 190, 85, 0.13);
+  --accent-line: rgba(242, 190, 85, 0.32);
+
+  --ok: #4fd1a0;
+  --ok-soft: rgba(79, 209, 160, 0.14);
+  --warn: #f2be55;
+  --warn-soft: rgba(242, 190, 85, 0.14);
+  --danger: #ff8a7e;
+  --danger-soft: rgba(255, 138, 126, 0.14);
+  --info: #8ab4ff;
+  --info-soft: rgba(138, 180, 255, 0.14);
+
+  --focus: #f2be55;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-2: 0 12px 40px rgba(0, 0, 0, 0.55);
+
+  --c-1: #e0a63c;
+  --c-2: #6f9ff0;
+  --c-3: #2fb98a;
+  --c-4: #dd7cc0;
+  --c-other: #9fb4c4;
+  --seq-1: #2a2413;
+  --seq-2: #4d3d14;
+  --seq-3: #7d6115;
+  --seq-4: #b58a24;
+  --seq-5: #f2be55;
+  --grid-line: rgba(240, 242, 248, 0.09);
+
+  color-scheme: dark;
+}
+
+/* -------------------------------------------------------------- light theme */
+/* Also the document default, so `body` has a background before any theme class is
+   reached. The dark landing covers the viewport itself and corrects the overscroll
+   colour through the `:has` rule in base.css. */
+
+:root,
+.theme-light {
+  --bg: #f6f6f8;
+  --bg-sunken: #eeeef2;
+  --surface: #ffffff;
+  --surface-2: #fafafc;
+  --surface-3: #f1f1f5;
+  --border: #e3e4ea;
+  --border-strong: #c9cbd4;
+
+  --ink: #15171f;
+  --ink-2: #4b4f5e;
+  --ink-3: #6e7385;
+
+  --accent: #a4660a;
+  --accent-fill: #eaa52c;
+  --accent-ink: #241700;
+  --accent-soft: #fdf3e0;
+  --accent-line: #f0d5a4;
+
+  --ok: #0f7a55;
+  --ok-soft: #e7f5ef;
+  --warn: #8a5a00;
+  --warn-soft: #fdf3e0;
+  --danger: #b3261e;
+  --danger-soft: #fdeeec;
+  --info: #2450c8;
+  --info-soft: #ecf1fe;
+
+  --focus: #2450c8;
+  --shadow-1: 0 1px 2px rgba(20, 22, 31, 0.06);
+  --shadow-2: 0 16px 44px rgba(20, 22, 31, 0.14);
+
+  /* Categorical, fixed order, never cycled. Validated with the dataviz six-checks
+     against #ffffff: lightness band, chroma floor, all-pairs CVD separation (worst
+     7.2 deutan/protan — the floor band, which is why every chart here also ships a
+     legend and direct labels), normal-vision floor, and 3:1 contrast. A fifth
+     series folds into --c-other rather than inventing a hue. */
+  --c-1: #c07a00;
+  --c-2: #2450c8;
+  --c-3: #0f7a55;
+  --c-4: #b5179e;
+  --c-other: #6e7385;
+  /* Sequential: one hue, light to dark. Magnitude only, never identity. */
+  --seq-1: #fdf0d5;
+  --seq-2: #f6d79a;
+  --seq-3: #e8ae4e;
+  --seq-4: #c07a00;
+  --seq-5: #7d4e00;
+  --grid-line: rgba(21, 23, 31, 0.08);
+
+  color-scheme: light;
+}

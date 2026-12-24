@@ -338,6 +338,8 @@ export type CallState =
   | 'greeting'
   | 'active'
   | 'tool_pending'
+  /** Three strikes on the failure ladder. Recoverable; not terminal. MASTER-PLAN 3.3. */
+  | 'failing'
   | 'transferring'
   | 'transferred'
   | 'voicemail'
@@ -511,6 +513,57 @@ export interface SpendGuardRow {
 export interface SpendGuardRepository {
   find(businessId: string): Promise<SpendGuardRow | null>
   setTripped(businessId: string, isTripped: boolean, at: Date | null): Promise<SpendGuardRow>
+}
+
+/* ----------------------------------------------------------- phone numbers */
+
+export interface PhoneNumberRow {
+  readonly businessId: string
+  readonly e164: E164
+  readonly provider: string
+  readonly status: 'pending' | 'active' | 'releasing' | 'released'
+}
+
+/**
+ * `To` → business. The first thing that happens on an inbound call, before anything
+ * knows which tenant it is serving.
+ *
+ * `findByE164` is the one lookup in core with no leading `businessId`, and it cannot
+ * have one: resolving the tenant is its entire job. `phone_numbers.e164` is globally
+ * unique in the schema (DATABASE.md) precisely so this is unambiguous — two tenants
+ * claiming one number would mean answering a call as the wrong business.
+ */
+export interface PhoneNumberRepository {
+  findByE164(e164: E164): Promise<PhoneNumberRow | null>
+  listForBusiness(businessId: string): Promise<PhoneNumberRow[]>
+}
+
+/* ------------------------------------------------------------- transcripts */
+
+export type TranscriptRole = 'assistant' | 'caller' | 'system' | 'tool'
+
+export interface TranscriptSegmentRow {
+  readonly callId: string
+  readonly seq: number
+  readonly role: TranscriptRole
+  readonly text: string
+  readonly startedMs: number
+  readonly endedMs: number | null
+  /** Caller-stopped → first audio out. MASTER-PLAN 3.2. Assistant turns only. */
+  readonly turnLatencyMs: number | null
+  readonly toolName: string | null
+}
+
+export interface TranscriptRepository {
+  /**
+   * Writes a batch. Called every three seconds by the session, never per delta.
+   *
+   * **Must upsert on `(call_id, seq)`.** A segment can be rewritten after it is first
+   * written: barge-in shortens an assistant turn to what the caller actually heard, and
+   * the corrected text has to replace the composed one rather than land beside it.
+   */
+  append(businessId: string, segments: readonly TranscriptSegmentRow[]): Promise<void>
+  listForCall(businessId: string, callId: string): Promise<TranscriptSegmentRow[]>
 }
 
 /* -------------------------------------------------------------- audit logs */

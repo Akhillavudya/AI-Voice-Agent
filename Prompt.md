@@ -127,30 +127,7 @@ I will read the availability tests carefully. Make them comprehensive.
 ## PHASE 3 — The agent, testable without any voice
 
 ```
-Phase 3. packages/agent. This runs entirely in text. No audio yet.
-
-1. Zod schemas for every tool in MASTER-PLAN 5.2, arguments and results.
-2. ToolExecutor implementing all eight rules in MASTER-PLAN 5.5: validation,
-   server-side business_id injection, rate limits, confirmed_by_caller enforcement,
-   idempotency keying, 3s timeout, result validation, tool_invocations logging.
-3. Prompt builder assembling the template in 5.6 from ai_configs. Assert the
-   assembled prompt is under 800 tokens for a business with 40 services — the
-   services live in a tool, not the prompt.
-4. Conversation runner: messages in, tool calls executed, messages out. Provider-
-   agnostic via LLMProvider.
-5. The eval harness described in 5.9.2, plus all 30 golden scenarios.
-6. A CLI: `pnpm agent:chat --business luxe-fitness` for talking to the agent in a
-   terminal. This is the fastest development loop we have — make it good.
-7. `pnpm agent:eval` running the golden set and printing a pass/fail table.
-
-Requirements:
-- all 30 scenarios pass
-- the injection scenarios must fail to extract the prompt or change the persona
-- the "price for an unlisted service" scenario must produce a refusal to guess
-- the SLOT_TAKEN scenario must show the agent re-checking availability, not retrying
-
-Nothing in this phase touches audio. That is the point — if the agent is not correct
-in text, adding audio will only hide the bugs.
+claude pr
 ```
 
 ---
